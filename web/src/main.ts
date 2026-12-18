@@ -50,6 +50,10 @@ const ORDER = Object.keys(KINDS) as Kind[];
 
 interface Meta { generated: string; center: [number, number]; radiusM: number; counts: Partial<Record<Kind, number>> }
 
+// Orthophotos de l'IGN (Géoplateforme), Licence Ouverte
+const IGN_SATELLITE =
+  "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}";
+
 const FALLBACK_CENTER: [number, number] = [1.2125, 49.2688];
 
 const map = new maplibregl.Map({
@@ -66,6 +70,8 @@ const panel = document.getElementById("panel")!;
 const status = document.getElementById("status")!;
 const list = document.getElementById("kinds")!;
 const toggle = document.getElementById("toggle")!;
+const zoneSelect = document.getElementById("zone") as HTMLSelectElement;
+const verifyBox = document.getElementById("verify") as HTMLInputElement;
 
 if (window.matchMedia("(max-width: 640px)").matches) panel.classList.add("collapsed");
 toggle.addEventListener("click", () => {
@@ -78,6 +84,17 @@ const byClass = (v: number[]): ExpressionSpecification =>
     ["motorway", "trunk"], v[0], ["motorway_link", "trunk_link", "primary_link"], v[1],
     "primary", v[1], ["secondary", "secondary_link"], v[2], ["tertiary", "tertiary_link"], v[3],
     v[4]] as ExpressionSpecification;
+
+let radiusM = 10000;
+let showVerify = true;
+
+// Filtre d'un calque : type, zone autour du centre d'examen, et option « à vérifier »
+function filterFor(kind: Kind): ExpressionSpecification {
+  const f: unknown[] = ["all", ["==", ["get", "kind"], kind]];
+  if (radiusM > 0) f.push(["<=", ["coalesce", ["get", "d"], 0], radiusM]);
+  if (kind === "priorite_droite" && !showVerify) f.push(["!=", ["get", "level"], "a_verifier"]);
+  return f as ExpressionSpecification;
+}
 
 function popupContent(p: Record<string, string | number>): HTMLElement {
   const kind = p.kind as Kind;
@@ -130,6 +147,11 @@ map.on("load", async () => {
     map.addSource("roads", { type: "geojson", data: roads });
     map.addSource("points", { type: "geojson", data: points });
 
+    map.addSource("sat", {
+      type: "raster", tiles: [IGN_SATELLITE], tileSize: 256, maxzoom: 19, attribution: "Orthophotos © IGN",
+    });
+    map.addLayer({ id: "sat", type: "raster", source: "sat", layout: { visibility: "none" } });
+
     map.addLayer({
       id: "roads-casing", type: "line", source: "roads",
       layout: { "line-cap": "round", "line-join": "round" },
@@ -151,7 +173,7 @@ map.on("load", async () => {
       const k = KINDS[kind];
       map.addLayer({
         id: `pts-${kind}`, type: "circle", source: "points",
-        filter: ["==", ["get", "kind"], kind],
+        filter: filterFor(kind),
         layout: { visibility: k.visible ? "visible" : "none" },
         paint: {
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 2.5 * k.size, 14, 5 * k.size, 18, 11 * k.size],
@@ -172,11 +194,26 @@ map.on("load", async () => {
       map.on("mouseleave", `pts-${kind}`, () => (map.getCanvas().style.cursor = ""));
     }
 
-    // Légende avec filtres
+    // Légende avec filtres. Les compteurs suivent la zone choisie.
+    const features = (points as { features: { properties: { kind: Kind; level: string; d?: number } }[] }).features;
+    const countEls = new Map<Kind, HTMLElement>();
+    const refreshCounts = () => {
+      const c: Partial<Record<Kind, number>> = {};
+      for (const f of features) {
+        const p = f.properties;
+        if (radiusM > 0 && (p.d ?? 0) > radiusM) continue;
+        if (p.kind === "priorite_droite" && !showVerify && p.level === "a_verifier") continue;
+        c[p.kind] = (c[p.kind] ?? 0) + 1;
+      }
+      for (const [kind, el] of countEls) el.textContent = String(c[kind] ?? 0);
+    };
+    const refreshFilters = () => {
+      for (const kind of ORDER) map.setFilter(`pts-${kind}`, filterFor(kind));
+      refreshCounts();
+    };
     for (const kind of ORDER) {
       const k = KINDS[kind];
-      const count = meta.counts[kind] ?? 0;
-      if (count === 0 && kind !== "priorite_droite") continue;
+      if ((meta.counts[kind] ?? 0) === 0 && kind !== "priorite_droite") continue;
       const li = document.createElement("li");
       const label = document.createElement("label");
       const cb = document.createElement("input");
@@ -185,15 +222,31 @@ map.on("load", async () => {
       const dot = document.createElement("span");
       dot.className = "dot"; dot.style.background = k.color;
       const name = document.createElement("span"); name.textContent = k.label;
-      const n = document.createElement("span"); n.className = "count"; n.textContent = String(count);
+      const n = document.createElement("span"); n.className = "count";
+      countEls.set(kind, n);
       label.append(cb, dot, name, n);
       li.appendChild(label);
       list.appendChild(li);
     }
+    zoneSelect.addEventListener("change", () => { radiusM = Number(zoneSelect.value); refreshFilters(); });
+    verifyBox.addEventListener("change", () => { showVerify = verifyBox.checked; refreshFilters(); });
+    radiusM = Number(zoneSelect.value);
+    refreshFilters();
+
+    // Plan ou satellite
+    document.querySelectorAll<HTMLInputElement>('input[name="bm"]').forEach((r) =>
+      r.addEventListener("change", () => {
+        const sat = r.value === "sat" && r.checked;
+        if (!r.checked) return;
+        map.setLayoutProperty("sat", "visibility", sat ? "visible" : "none");
+        map.setPaintProperty("roads-casing", "line-opacity", sat ? 0.35 : 1);
+        map.setPaintProperty("roads", "line-opacity", sat ? 0.6 : 1);
+      }),
+    );
 
     map.jumpTo({ center: meta.center });
     const d = new Date(meta.generated).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-    status.textContent = `Données OpenStreetMap du ${d}, rayon ${Math.round(meta.radiusM / 1000)} km.`;
+    status.textContent = `Données OpenStreetMap du ${d}.`;
   } catch {
     status.textContent = "Données indisponibles pour le moment. Réessaie plus tard.";
   }

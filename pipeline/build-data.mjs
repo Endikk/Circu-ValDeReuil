@@ -50,7 +50,7 @@ way(around:${RADIUS_M},${CENTER.lat},${CENTER.lon})["highway"~"^(${classes})$"]-
 out body qt;`;
 
 const { elements } = await overpass(query);
-const { roads, points, counts } = analyze(elements);
+const { roads, points, counts, levels } = analyze(elements, { center: CENTER });
 
 // Points validés à la main (data/curated/points.yml) : ajoutés tels quels, jamais écrasés
 const manual = parse(await readFile("data/curated/points.yml", "utf8")) ?? [];
@@ -70,12 +70,12 @@ for (const m of manual) {
   counts[m.kind ?? "piege"] = (counts[m.kind ?? "piege"] ?? 0) + 1;
 }
 
-const meta = { generated: new Date().toISOString(), center: [CENTER.lon, CENTER.lat], radiusM: RADIUS_M, counts };
+const meta = { generated: new Date().toISOString(), center: [CENTER.lon, CENTER.lat], radiusM: RADIUS_M, counts, levels };
 
 await mkdir("data/generated", { recursive: true });
 await writeFile("data/generated/roads.geojson", JSON.stringify(roads));
 await writeFile("data/generated/points.geojson", JSON.stringify(points));
 await writeFile("data/generated/meta.json", JSON.stringify(meta));
 // Petit fichier suivi par git : il garde le dépôt actif (GitHub coupe les crons après 60 jours sans activité)
-await writeFile("data/last-update.json", JSON.stringify({ generated: meta.generated, counts }, null, 2) + "\n");
+await writeFile("data/last-update.json", JSON.stringify({ generated: meta.generated, counts, levels }, null, 2) + "\n");
 console.log("Termine :", counts, `${roads.features.length} routes`);

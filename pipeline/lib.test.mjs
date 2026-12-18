@@ -96,3 +96,59 @@ test("simple courbe : rien", () => {
   const r = analyze([a, b, c, way([a, b, c])]);
   assert.equal(r.points.features.length, 0);
 });
+
+// --- Filtrage des faux positifs ---
+
+test("sortie de portail (impasse de 30 m) : ignorée", () => {
+  const w = node(-100, 0), c = node(0, 0), e = node(100, 0), s = node(0, -30);
+  const r = analyze([w, c, e, s, way([w, c, e], { name: "Rue A" }), way([c, s], { name: "Rue B" })]);
+  assert.equal(kinds(r, "priorite_droite").length, 0);
+});
+
+test("impasse de 100 m : compte comme une vraie rue", () => {
+  const w = node(-100, 0), c = node(0, 0), e = node(100, 0), s = node(0, -100);
+  const r = analyze([w, c, e, s, way([w, c, e], { name: "Rue A" }), way([c, s], { name: "Rue B" })]);
+  assert.equal(kinds(r, "priorite_droite").length, 1);
+});
+
+test("accès privé : ignoré", () => {
+  const r = analyze(tJunction({ bTags: { access: "private" } }));
+  assert.equal(kinds(r, "priorite_droite").length, 0);
+});
+
+test("rue sans nom : à vérifier, pas probable", () => {
+  const w = node(-100, 0), c = node(0, 0), e = node(100, 0), s = node(0, -100);
+  const r = analyze([w, c, e, s, way([w, c, e], { name: "Rue A" }), way([c, s])]);
+  assert.equal(kinds(r, "priorite_droite")[0].properties.level, "a_verifier");
+});
+
+test("panneau à 45 m détecté, à 70 m non", () => {
+  for (const [dist, expected] of [[45, 0], [70, 1]]) {
+    const w = node(-100, 0), c = node(0, 0), e = node(100, 0), mid = node(0, -dist, { highway: "give_way" }), s = node(0, -150);
+    const r = analyze([w, c, e, mid, s, way([w, c, e], { name: "Rue A" }), way([s, mid, c], { name: "Rue B" })]);
+    assert.equal(kinds(r, "priorite_droite").length, expected, `panneau à ${dist} m`);
+  }
+});
+
+test("panneau décrit par traffic_sign (sans highway) : détecté", () => {
+  const w = node(-100, 0), c = node(0, 0), e = node(100, 0), mid = node(0, -20, { traffic_sign: "FR:AB4" }), s = node(0, -120);
+  const r = analyze([w, c, e, mid, s, way([w, c, e], { name: "Rue A" }), way([s, mid, c], { name: "Rue B" })]);
+  assert.equal(kinds(r, "priorite_droite").length, 0);
+  assert.equal(kinds(r, "stop").length, 1);
+});
+
+test("rond-point découpé en 4 tronçons : un seul point, 3 sorties", () => {
+  const ring = [node(20, 0), node(0, 20), node(-20, 0), node(0, -20)];
+  const ringWays = ring.map((n, i) => way([n, ring[(i + 1) % 4]], { junction: "roundabout", name: "RP" }));
+  const spokes = [node(120, 0), node(0, 120), node(-120, 0)];
+  const arms = spokes.map((sp, i) => way([sp, ring[i]], { name: `Av ${i}` }));
+  const r = analyze([...ring, ...spokes, ...ringWays, ...arms]);
+  const rb = kinds(r, "rond_point");
+  assert.equal(rb.length, 1);
+  assert.equal(rb[0].properties.exits, 3);
+});
+
+test("la distance au centre est calculée", () => {
+  const r = analyze(tJunction(), { center: { lat: 49.27, lon: 1.21 } });
+  assert.ok(kinds(r, "priorite_droite")[0].properties.d <= 2);
+});

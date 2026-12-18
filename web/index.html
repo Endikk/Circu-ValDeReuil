@@ -16,6 +16,20 @@
       </header>
       <div id="legend">
         <p id="status">Chargement des données…</p>
+        <div class="controls">
+          <label>Zone
+            <select id="zone">
+              <option value="5000">5 km autour du centre</option>
+              <option value="10000" selected>10 km autour du centre</option>
+              <option value="0">Toute la zone</option>
+            </select>
+          </label>
+          <div id="basemap">
+            <label><input type="radio" name="bm" value="plan" checked /> Plan</label>
+            <label><input type="radio" name="bm" value="sat" /> Satellite</label>
+          </div>
+          <label><input type="checkbox" id="verify" checked /> Montrer les points « à vérifier »</label>
+        </div>
         <ul id="kinds"></ul>
         <p class="note">
           Les priorités à droite sont <strong>déduites</strong> d'OpenStreetMap (carrefour sans panneau détecté).
