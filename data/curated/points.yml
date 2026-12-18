@@ -1,0 +1,9 @@
+# Points d'attention écrits à la main (jamais écrasés par la mise à jour automatique).
+# Exemple de format, à remplir avec le moniteur de l'auto-école :
+# - id: exemple-1
+#   lat: 49.27
+#   lon: 1.21
+#   niveau: piege        # probable | verifie | piege
+#   titre: "Titre court"
+#   note: "Ce qu'il faut faire à cet endroit"
+[]

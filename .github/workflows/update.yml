@@ -1,0 +1,43 @@
+name: Mise à jour et déploiement
+on:
+  schedule:
+    - cron: "17 4 1 * *"   # le 1er de chaque mois, 04:17 UTC
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run data
+      - run: npm run build
+      # Garde le dépôt actif (GitHub coupe les crons après 60 jours sans activité)
+      - name: Commit des données si elles changent
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/generated
+          if ! git diff --cached --quiet; then
+            git commit -m "Mise à jour des données OSM [skip ci]"
+            git push
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
