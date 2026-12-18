@@ -1,13 +1,17 @@
 {
-  "generated": "2026-12-18T17:12:35.852Z",
+  "generated": "2026-12-18T17:44:56.231Z",
   "counts": {
-    "passage_pieton": 3960,
-    "cedez": 797,
-    "stop": 1056,
-    "ralentisseur": 584,
+    "passage_pieton": 3882,
+    "cedez": 719,
+    "stop": 1044,
+    "ralentisseur": 576,
     "passage_a_niveau": 31,
-    "feu": 248,
-    "rond_point": 639,
-    "priorite_droite": 5155
+    "feu": 236,
+    "rond_point": 227,
+    "priorite_droite": 4471
+  },
+  "levels": {
+    "a_verifier": 1672,
+    "probable": 2799
   }
 }
