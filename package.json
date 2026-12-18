@@ -7,10 +7,12 @@
     "dev": "vite web",
     "build": "tsc --noEmit && vite build web",
     "preview": "vite preview web",
-    "data": "node pipeline/build-data.mjs"
+    "data": "node pipeline/build-data.mjs",
+    "test": "node --test pipeline/lib.test.mjs"
   },
   "dependencies": {
-    "maplibre-gl": "^5.0.0"
+    "maplibre-gl": "^5.0.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

@@ -1,6 +1,8 @@
-// Récupère les carrefours OSM autour de Val-de-Reuil via Overpass et écrit data/generated/points.geojson.
-// Étape suivante : détection des priorités à droite (carrefours >= 3 branches sans stop/cédez/feu/route prioritaire, hors rond-point).
-import { writeFile, mkdir } from "node:fs/promises";
+// Récupère le réseau routier OSM autour de Val-de-Reuil via Overpass, l'analyse (priorités à droite,
+// ronds-points, panneaux) et écrit les fichiers du site dans data/generated/.
+import { writeFile, readFile, mkdir } from "node:fs/promises";
+import { parse } from "yaml";
+import { analyze, DRIVABLE } from "./lib.mjs";
 
 // Plusieurs serveurs Overpass : si l'un refuse (surcharge, blocage), on essaie le suivant.
 const ENDPOINTS = (process.env.OVERPASS_URL ? [process.env.OVERPASS_URL] : [
@@ -37,23 +39,43 @@ async function overpass(query) {
   throw lastError;
 }
 
-const [lat, lon, radius] = [49.2688, 1.2125, 15000];
+const CENTER = { lat: 49.2688, lon: 1.2125 };
+const RADIUS_M = Number(process.env.RADIUS_M ?? 15000);
 
-const query = `[out:json][timeout:120];
-(
-  node(around:${radius},${lat},${lon})["highway"~"^(stop|give_way|traffic_signals)$"];
-  way(around:${radius},${lat},${lon})["junction"~"^(roundabout|circular)$"];
-);
-out center;`;
+// Routes carrossables + tous leurs noeuds (avec étiquettes : stop, cédez, feux, passages piétons...)
+const classes = [...DRIVABLE].join("|");
+const query = `[out:json][timeout:180][maxsize:1073741824];
+way(around:${RADIUS_M},${CENTER.lat},${CENTER.lon})["highway"~"^(${classes})$"]->.r;
+(.r; >;);
+out body qt;`;
 
 const { elements } = await overpass(query);
+const { roads, points, counts } = analyze(elements);
 
-const features = elements.map((e) => ({
-  type: "Feature",
-  properties: { id: `${e.type}/${e.id}`, type: e.tags?.highway ?? e.tags?.junction ?? "autre" },
-  geometry: { type: "Point", coordinates: [e.lon ?? e.center.lon, e.lat ?? e.center.lat] },
-}));
+// Points validés à la main (data/curated/points.yml) : ajoutés tels quels, jamais écrasés
+const manual = parse(await readFile("data/curated/points.yml", "utf8")) ?? [];
+for (const m of manual) {
+  points.features.push({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [m.lon, m.lat] },
+    properties: {
+      id: m.id ?? `manuel-${points.features.length}`,
+      kind: m.kind ?? "piege",
+      level: m.niveau ?? "piege",
+      title: m.titre ?? "Point d'attention",
+      streets: m.rue ?? "",
+      note: m.note ?? "",
+    },
+  });
+  counts[m.kind ?? "piege"] = (counts[m.kind ?? "piege"] ?? 0) + 1;
+}
+
+const meta = { generated: new Date().toISOString(), center: [CENTER.lon, CENTER.lat], radiusM: RADIUS_M, counts };
 
 await mkdir("data/generated", { recursive: true });
-await writeFile("data/generated/points.geojson", JSON.stringify({ type: "FeatureCollection", features }));
-console.log(`${features.length} éléments écrits`);
+await writeFile("data/generated/roads.geojson", JSON.stringify(roads));
+await writeFile("data/generated/points.geojson", JSON.stringify(points));
+await writeFile("data/generated/meta.json", JSON.stringify(meta));
+// Petit fichier suivi par git : il garde le dépôt actif (GitHub coupe les crons après 60 jours sans activité)
+await writeFile("data/last-update.json", JSON.stringify({ generated: meta.generated, counts }, null, 2) + "\n");
+console.log("Termine :", counts, `${roads.features.length} routes`);

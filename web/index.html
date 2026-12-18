@@ -3,15 +3,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Priorités et pièges autour de Val-de-Reuil</title>
+    <meta name="description" content="Priorités à droite, ronds-points, stops et pièges autour de Val-de-Reuil pour préparer l'examen du permis." />
+    <title>Pièges et priorités autour de Val-de-Reuil</title>
+    <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
     <div id="map"></div>
     <aside id="panel">
-      <h1>Pièges autour de Val-de-Reuil</h1>
-      <p id="status">Chargement des données…</p>
+      <header>
+        <h1>Pièges autour de Val-de-Reuil</h1>
+        <button id="toggle" type="button" aria-expanded="true" aria-controls="legend">Légende</button>
+      </header>
+      <div id="legend">
+        <p id="status">Chargement des données…</p>
+        <ul id="kinds"></ul>
+        <p class="note">
+          Les priorités à droite sont <strong>déduites</strong> d'OpenStreetMap (carrefour sans panneau détecté).
+          Les points creux sont à vérifier sur place. Ne remplace pas les consignes de ton moniteur.
+        </p>
+      </div>
     </aside>
-    <link rel="stylesheet" href="./src/style.css" />
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
