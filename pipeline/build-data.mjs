@@ -34,7 +34,7 @@ async function overpass(query) {
         console.warn(`Echec ${url}: ${e.cause?.code ?? e.message}`);
       }
     }
-    await sleep(15_000 * (round + 1));
+    await sleep(30_000 * (round + 1));
   }
   throw lastError;
 }

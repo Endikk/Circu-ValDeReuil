@@ -21,7 +21,14 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
-      - run: npm run data
+      - name: Récupération des données OSM (3 tentatives, les serveurs Overpass sont parfois saturés)
+        run: |
+          for i in 1 2 3; do
+            npm run data && exit 0
+            echo "Tentative $i échouée, nouvelle tentative dans 3 minutes"
+            sleep 180
+          done
+          exit 1
       - run: npm run build
       # Garde le dépôt actif (GitHub coupe les crons après 60 jours sans activité)
       - name: Commit des données si elles changent
