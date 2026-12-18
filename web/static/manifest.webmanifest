@@ -1,0 +1,16 @@
+{
+  "name": "Pièges et priorités autour de Val-de-Reuil",
+  "short_name": "Circu Val-de-Reuil",
+  "description": "Priorités à droite, ronds-points, stops et pièges autour de Val-de-Reuil pour préparer l'examen.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#1d2433",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

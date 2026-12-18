@@ -19,6 +19,8 @@ body { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: v
 .controls { display: grid; gap: 6px; margin: 8px 0; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .controls label { display: flex; align-items: center; gap: 6px; }
 .controls select { font: inherit; flex: 1; }
+#recenter { font: inherit; padding: 6px 8px; border: 1px solid var(--line); background: #f8f6f0; border-radius: 6px; cursor: pointer; }
+.center-marker { background: #1d2433; color: #fff; font-size: 11px; padding: 3px 7px; border-radius: 4px; border: 2px solid #fff; box-shadow: 0 1px 4px #0006; white-space: nowrap; }
 #basemap { display: flex; gap: 14px; }
 .note { font-size: 12px; color: #555; margin: 8px 0 0; }
 

@@ -132,6 +132,13 @@ function linksFor(el: HTMLElement, lngLat: maplibregl.LngLat, id: string) {
     links.appendChild(x);
   };
   a(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lngLat.lat},${lngLat.lng}`, "Voir la rue");
+  const report = new URL("https://github.com/Endikk/Circu-ValDeReuil/issues/new");
+  report.searchParams.set("title", `Correction du point ${id}`);
+  report.searchParams.set(
+    "body",
+    `Point : ${id}\nPosition : ${lngLat.lat.toFixed(5)}, ${lngLat.lng.toFixed(5)}\n\nCe qui est faux ou à ajouter :\n`,
+  );
+  a(report.toString(), "Corriger ce point");
   if (/^[nw]\d+$/.test(id)) a(`https://www.openstreetmap.org/${id[0] === "n" ? "node" : "way"}/${id.slice(1)}`, "Voir sur OSM");
   el.appendChild(links);
 }
@@ -245,9 +252,19 @@ map.on("load", async () => {
     );
 
     map.jumpTo({ center: meta.center });
+    const marker = document.createElement("div");
+    marker.className = "center-marker";
+    marker.textContent = "Centre de la zone";
+    new maplibregl.Marker({ element: marker }).setLngLat(meta.center).addTo(map);
+    document.getElementById("recenter")!.addEventListener("click", () => map.flyTo({ center: meta.center, zoom: 14 }));
     const d = new Date(meta.generated).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
     status.textContent = `Données OpenStreetMap du ${d}.`;
   } catch {
     status.textContent = "Données indisponibles pour le moment. Réessaie plus tard.";
   }
 });
+
+// Mode hors-ligne : le site et les données restent utilisables sans réseau après une première visite
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}

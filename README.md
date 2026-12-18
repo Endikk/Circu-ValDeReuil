@@ -13,3 +13,10 @@ Les priorités à droite sont déduites d'OpenStreetMap : elles sont à vérifie
 
 Dans les réglages du dépôt : Settings, Pages, Source : **GitHub Actions**.
 Puis onglet Actions, workflow « Mise à jour et déploiement », bouton Run workflow.
+
+## Utilisation
+
+- **Hors-ligne** : ouvre le site une fois avec du réseau, il reste ensuite utilisable sans connexion (le satellite a besoin du réseau). Sur téléphone, « Ajouter à l'écran d'accueil » l'installe comme une application.
+- **Corriger un point** : dans la fiche d'un point, le lien « Corriger ce point » ouvre un ticket GitHub pré-rempli.
+- **Ajouter un piège connu** : écris-le dans `data/curated/points.yml` (format décrit en commentaire dans le fichier). Il n'est jamais écrasé par la mise à jour automatique.
+- **Développement** : `npm test` lance les tests, `npm run data` récupère les données (Overpass), `npm run dev` lance le site en local.
